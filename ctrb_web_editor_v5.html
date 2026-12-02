@@ -908,12 +908,11 @@ const app = {
         
         if (isArray) {
             // For array fields (Keywords, lstKeywords, lstSites), use textarea
-            const sampleText = Array.isArray(sampleValue) ? sampleValue.join('\n') : '';
             return `
                 <div class="bulk-edit-field" style="grid-column: span 2;">
                     <label>${this.formatFieldName(field)} (one per line)</label>
                     <textarea id="bulk-${field}" rows="4" placeholder="Leave empty for no change" 
-                        style="font-family:monospace;font-size:11px;">${this.escHtml(sampleText)}</textarea>
+                        style="font-family:monospace;font-size:11px;"></textarea>
                     <span class="text-xs text-muted">Current sample: ${Array.isArray(sampleValue) ? sampleValue.length : 0} items</span>
                 </div>
             `;
@@ -979,7 +978,7 @@ const app = {
     },
 
     clearBulkEdit() {
-        document.querySelectorAll('#bulk-edit-fields input, #bulk-edit-fields select').forEach(el => {
+        document.querySelectorAll('#bulk-edit-fields input, #bulk-edit-fields select, #bulk-edit-fields textarea').forEach(el => {
             el.value = '';
         });
     },
