@@ -1202,9 +1202,10 @@ const app = {
             try {
                 const json = JSON.parse(e.target.result);
                 if (Array.isArray(json)) {
-                    this.saveHistory();
+                    if (this.historyIndex === -1) this.saveHistory();
                     this.campaigns = [...this.campaigns, ...json];
                     this.filteredCampaigns = [...this.campaigns];
+                    this.saveHistory();
                     this.saveToStorage();
                     this.renderData();
                     this.showToast(`Imported ${json.length} campaign(s)`, 'success');
