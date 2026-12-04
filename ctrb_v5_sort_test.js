@@ -22,7 +22,7 @@ function makeSpreadsheet() {
     const app = vm.runInNewContext(script.replace(/\bapp\.init\(\);\s*$/, 'app;'), { document });
     app.visibleColumns = ['ProjectName', 'DailyLimit'];
     app.campaigns = [
-        { id: 'middle', ProjectName: 'Beta middle', Type: 'Search', DailyLimit: 5 },
+        { id: 'middle', ProjectName: 'Beta middle', Type: 'GSearch', DailyLimit: 5 },
         { id: 'high', ProjectName: 'Alpha high', Type: 'DirectVisit', DailyLimit: 12 },
         { id: 'low', ProjectName: 'Alpha low', Type: 'DirectVisit', DailyLimit: 2 },
         { id: 'top', ProjectName: 'Beta top', Type: 'DirectVisit', DailyLimit: 20 },
