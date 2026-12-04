@@ -784,26 +784,34 @@ const app = {
             this.sortColumn = column;
             this.sortDirection = 'asc';
         }
-        
+        this.sortFilteredCampaigns();
+        this.renderBody();
+        this.updateStatusBar(`Sorted by ${this.formatFieldName(column)} (${this.sortDirection})`);
+    },
+
+    sortFilteredCampaigns() {
+        const column = this.sortColumn;
+        if (!column) return;
+
         this.filteredCampaigns.sort((a, b) => {
             let aVal = a[column];
             let bVal = b[column];
-            
+
             // Handle arrays
             if (Array.isArray(aVal)) aVal = aVal.length;
             if (Array.isArray(bVal)) bVal = bVal.length;
-            
+
             // Handle null/undefined
             if (aVal == null) aVal = '';
             if (bVal == null) bVal = '';
-            
+
             // Numeric comparison
             const aNum = parseFloat(aVal);
             const bNum = parseFloat(bVal);
             if (!isNaN(aNum) && !isNaN(bNum)) {
                 return this.sortDirection === 'asc' ? aNum - bNum : bNum - aNum;
             }
-            
+
             // String comparison
             const aStr = String(aVal).toLowerCase();
             const bStr = String(bVal).toLowerCase();
@@ -813,9 +821,6 @@ const app = {
                 return bStr.localeCompare(aStr);
             }
         });
-        
-        this.renderBody();
-        this.updateStatusBar(`Sorted by ${this.formatFieldName(column)} (${this.sortDirection})`);
     },
 
     startResize(event, column) {
@@ -876,7 +881,8 @@ const app = {
             const matchesType = !typeFilter || c.Type === typeFilter;
             return matchesSearch && matchesType;
         });
-        
+
+        this.sortFilteredCampaigns();
         this.renderBody();
     },
 
