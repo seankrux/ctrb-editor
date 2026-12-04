@@ -54,6 +54,10 @@ python3
 
 ---
 
+## Offline checks
+
+Run `npm test` with Python 3 installed. It runs the artifact integrity tests used by the Cloudflare workflow against local fixtures.
+
 ## 🎯 Supported Campaign Types
 
 | Type | Purpose | Complexity | Use Case |
