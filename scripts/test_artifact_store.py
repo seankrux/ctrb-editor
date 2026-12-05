@@ -23,6 +23,27 @@ class ArtifactStoreTests(unittest.TestCase):
             root=pathlib.Path(temp);objects,request,_=self.fixture(root);key=store.prefix(REPO,COMMIT,RUN,GROUP)+'/manifest.json';manifest=json.loads(objects[key]);manifest['run_id']='456';objects[key]=json.dumps(manifest).encode()
             with patch.object(store,'request',request),self.assertRaisesRegex(AssertionError,'identity mismatch'):store.download(root/'target',REPO,COMMIT,RUN,GROUP)
             self.assertFalse((root/'target').exists())
+    def test_rejected_file_does_not_partially_replace_destination(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            objects, request, _ = self.fixture(root)
+            key = store.prefix(REPO, COMMIT, RUN, GROUP) + '/manifest.json'
+            manifest = json.loads(objects[key])
+            bundle = next(record for record in manifest['files'] if record['path'] == 'bundle')
+            bundle['sha256'] = '0' * 64
+            objects[key] = json.dumps(manifest).encode()
+
+            target = root / 'target'
+            marker = target / '.well-known' / 'deployment.json'
+            marker.parent.mkdir(parents=True)
+            marker.write_text('keep the prior marker')
+
+            with patch.object(store, 'request', request), self.assertRaisesRegex(AssertionError, 'file digest mismatch'):
+                store.download(target, REPO, COMMIT, RUN, GROUP)
+
+            self.assertEqual(marker.read_text(), 'keep the prior marker')
+            self.assertFalse((target / 'bundle').exists())
+
     def test_tampered_archive_never_replaces_existing_files(self):
         with tempfile.TemporaryDirectory() as temp:
             root=pathlib.Path(temp);objects,request,_=self.fixture(root);objects[store.prefix(REPO,COMMIT,RUN,GROUP)+'/artifact.tar.gz']=b'tampered';target=root/'target';target.mkdir();(target/'bundle').write_text('keep')
