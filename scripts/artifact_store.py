@@ -36,7 +36,10 @@ def sha(raw):return hashlib.sha256(raw).hexdigest()
 
 def pack(root,repo,commit,run_id,group):
     prefix(repo,commit,run_id,group)
-    root=pathlib.Path(root).resolve();files=[];buffer=io.BytesIO();expanded=0
+    root=pathlib.Path(root).resolve()
+    if not root.is_dir():
+        raise ValueError(f'Artifact source is not a directory: {root}')
+    files=[];buffer=io.BytesIO();expanded=0
     with tarfile.open(fileobj=buffer,mode='w') as archive:
         for path in sorted(root.rglob('*')):
             if group == 'nextjs-build' and path.relative_to(root).parts[0] == 'cache':continue
@@ -44,7 +47,9 @@ def pack(root,repo,commit,run_id,group):
             if not path.is_file():continue
             expanded += path.stat().st_size;assert expanded <= 128*1024*1024,'Expanded artifact exceeds its size boundary'
             data=path.read_bytes();name=path.relative_to(root).as_posix();info=tarfile.TarInfo(name);info.size=len(data);info.mode=0o644;archive.addfile(info,io.BytesIO(data));files.append({'path':name,'sha256':sha(data),'bytes':len(data)})
-    raw=gzip.compress(buffer.getvalue(),mtime=0);assert files and len(raw)<=MAX_BYTES,'Artifact must fit one private KV value'
+    if not files:
+        raise ValueError(f'Artifact source contains no packageable files: {root}')
+    raw=gzip.compress(buffer.getvalue(),mtime=0);assert len(raw)<=MAX_BYTES,'Artifact must fit one private KV value'
     manifest={'repo':repo,'commit':commit,'run_id':str(run_id),'group':group,'sha256':sha(raw),'bytes':len(raw),'files':files}
     return raw,manifest
 
