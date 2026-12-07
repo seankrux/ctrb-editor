@@ -3,6 +3,7 @@ import argparse,gzip,hashlib,io,json,os,pathlib,tarfile,time,urllib.error,urllib
 ACCOUNT='7a7a08127b6d6744c838413b4473ecf1'
 NAMESPACE='eb542ad262a549d38269c0bb79bc844a'
 MAX_BYTES=24*1024*1024
+MAX_FILES = 10_000
 
 def token():
     value=os.environ.get('CLOUDFLARE_API_TOKEN')
@@ -42,6 +43,8 @@ def pack(root,repo,commit,run_id,group):
             if group == 'nextjs-build' and path.relative_to(root).parts[0] == 'cache':continue
             assert not path.is_symlink(),'Artifact symlinks are not permitted'
             if not path.is_file():continue
+            if len(files) >= MAX_FILES:
+                raise ValueError('Artifact exceeds the file-count boundary')
             expanded += path.stat().st_size;assert expanded <= 128*1024*1024,'Expanded artifact exceeds its size boundary'
             data=path.read_bytes();name=path.relative_to(root).as_posix();info=tarfile.TarInfo(name);info.size=len(data);info.mode=0o644;archive.addfile(info,io.BytesIO(data));files.append({'path':name,'sha256':sha(data),'bytes':len(data)})
     raw=gzip.compress(buffer.getvalue(),mtime=0);assert files and len(raw)<=MAX_BYTES,'Artifact must fit one private KV value'
@@ -64,7 +67,7 @@ def download(root,repo,commit,run_id,group):
     assert (manifest.get('repo'),manifest.get('commit'),manifest.get('run_id'),manifest.get('group'))==(repo,commit,str(run_id),group),'Artifact source/run identity mismatch'
     raw=request(key+'/artifact.tar.gz');assert len(raw)==manifest['bytes'] and sha(raw)==manifest['sha256'],'Artifact archive digest mismatch'
     root=pathlib.Path(root).resolve();root.mkdir(parents=True,exist_ok=True);expected={f['path']:f for f in manifest['files']};seen=set()
-    assert len(expected)==len(manifest['files']) and len(expected)<=10000,'Invalid artifact file inventory'
+    assert len(expected)==len(manifest['files']) and len(expected)<=MAX_FILES,'Invalid artifact file inventory'
     assert all(0<=f['bytes']<=128*1024*1024 for f in expected.values()) and sum(f['bytes'] for f in expected.values())<=128*1024*1024,'Expanded artifact exceeds its size boundary'
     with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as archive:
         for member in archive.getmembers():
