@@ -42,7 +42,7 @@ for filename in files:
 
     # Load and analyze JSON
     try:
-        with open(filepath, 'r', encoding='utf-8') as f:
+        with open(filepath, 'r', encoding='utf-8-sig') as f:
             data = json.load(f)
 
         campaign_count = len(data)
