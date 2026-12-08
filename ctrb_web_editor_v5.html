@@ -544,7 +544,11 @@ const app = {
         try {
             const saved = localStorage.getItem('ctrb_v5_campaigns');
             if (saved) {
-                this.campaigns = JSON.parse(saved);
+                const campaigns = JSON.parse(saved);
+                if (!Array.isArray(campaigns) || campaigns.some(campaign => typeof campaign?.Type !== 'string')) {
+                    throw new TypeError('Expected saved campaigns with string Type fields');
+                }
+                this.campaigns = campaigns;
                 this.filteredCampaigns = [...this.campaigns];
                 this.saveHistory();
             }
