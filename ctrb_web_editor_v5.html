@@ -1435,6 +1435,9 @@ const app = {
                 this.updateBulkIndicator();
             }
             if (e.key === 'Delete' && this.selectedIds.size > 0) {
+                const target = e.target;
+                if (target instanceof HTMLElement &&
+                    (target.matches('input:not([type="checkbox"]), textarea') || target.isContentEditable)) return;
                 this.deleteSelected();
             }
         });
