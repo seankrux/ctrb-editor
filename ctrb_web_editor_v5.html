@@ -739,31 +739,22 @@ const app = {
     },
 
     toggleSelect(campaignId, event) {
-        if (event && event.shiftKey && this.lastClickedId) {
-            // Range selection
-            const ids = this.filteredCampaigns.map(c => c.id);
-            const lastIndex = ids.indexOf(this.lastClickedId);
-            const currentIndex = ids.indexOf(campaignId);
-            
-            if (lastIndex !== -1 && currentIndex !== -1) {
-                const start = Math.min(lastIndex, currentIndex);
-                const end = Math.max(lastIndex, currentIndex);
-                
-                for (let i = start; i <= end; i++) {
-                    if (this.selectedIds.has(ids[i])) {
-                        this.selectedIds.delete(ids[i]);
-                    } else {
-                        this.selectedIds.add(ids[i]);
-                    }
-                }
+        const visibleIds = event?.shiftKey && this.lastClickedId
+            ? this.filteredCampaigns.map(c => c.id)
+            : [];
+        const anchorIndex = visibleIds.indexOf(this.lastClickedId);
+        const clickedIndex = visibleIds.indexOf(campaignId);
+
+        if (anchorIndex !== -1 && clickedIndex !== -1) {
+            const start = Math.min(anchorIndex, clickedIndex);
+            const end = Math.max(anchorIndex, clickedIndex);
+            for (let index = start; index <= end; index++) {
+                this.selectedIds.add(visibleIds[index]);
             }
+        } else if (this.selectedIds.has(campaignId)) {
+            this.selectedIds.delete(campaignId);
         } else {
-            // Normal toggle
-            if (this.selectedIds.has(campaignId)) {
-                this.selectedIds.delete(campaignId);
-            } else {
-                this.selectedIds.add(campaignId);
-            }
+            this.selectedIds.add(campaignId);
         }
         
         this.lastClickedId = campaignId;
