@@ -9,12 +9,10 @@ A complete toolkit for creating, editing, and managing CTRBooster backup files w
 | File | Description | Type |
 |------|-------------|------|
 | **ctrb_campaign_manager.py** | Command-line campaign editor | Python CLI |
-| **ctrb_web_editor.html** | Web-based visual editor | HTML/JavaScript |
+| **ctrb_web_editor_v5.html** | Web-based visual editor | HTML/JavaScript |
 | **analyze_campaigns.py** | Backup file analyzer | Python Script |
 | **CAMPAIGN_EDITOR_GUIDE.md** | Complete usage guide | Documentation |
 | **CAMPAIGN_EXAMPLES.json** | Example campaigns & templates | Reference |
-| **ctrb_export.schema.json** | JSON schema validator | Schema |
-| **ctrb_export_tools.py** | Parser & normalizer utilities | Python Tools |
 
 ---
 
@@ -24,7 +22,7 @@ A complete toolkit for creating, editing, and managing CTRBooster backup files w
 
 1. **Open the editor:**
    ```bash
-   open ctrb_web_editor.html
+   open ctrb_web_editor_v5.html
    ```
 
 2. **Create campaigns:**
@@ -370,7 +368,6 @@ Before importing to CTRBooster:
 
 1. **[CAMPAIGN_EDITOR_GUIDE.md](./CAMPAIGN_EDITOR_GUIDE.md)** - Complete guide
 2. **[CAMPAIGN_EXAMPLES.json](./CAMPAIGN_EXAMPLES.json)** - Working examples
-3. **ctrb_export.schema.json** - Field definitions
 4. **ctrb_reverse_engineering_report.md** - Technical analysis
 
 ---
@@ -408,7 +405,7 @@ Before importing to CTRBooster:
 
 ```bash
 # Web Editor
-open ctrb_web_editor.html
+open ctrb_web_editor_v5.html
 
 # CLI Tool
 python3 ctrb_campaign_manager.py
