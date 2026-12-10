@@ -3,6 +3,7 @@ import argparse,gzip,hashlib,io,json,os,pathlib,tarfile,time,urllib.error,urllib
 ACCOUNT='7a7a08127b6d6744c838413b4473ecf1'
 NAMESPACE='eb542ad262a549d38269c0bb79bc844a'
 MAX_BYTES=24*1024*1024
+RETRYABLE_READ_STATUSES = {404, 500, 502, 503, 504}
 
 def token():
     value=os.environ.get('CLOUDFLARE_API_TOKEN')
@@ -20,7 +21,8 @@ def request(key,method='GET',body=None,content_type=None):
             with urllib.request.urlopen(urllib.request.Request(url,data=body,headers=headers,method=method),timeout=90) as response:raw=response.read(MAX_BYTES+1)
             break
         except urllib.error.HTTPError as error:
-            if error.code!=404 or method!='GET' or attempt==12:raise
+            if method != 'GET' or error.code not in RETRYABLE_READ_STATUSES or attempt == 12:
+                raise
             time.sleep(5)
     assert len(raw)<=MAX_BYTES,'Artifact value exceeds the approved KV size boundary'
     if method!='GET':assert json.loads(raw)['success'],'Artifact storage rejected upload'
