@@ -28,6 +28,28 @@ class ArtifactStoreTests(unittest.TestCase):
             root=pathlib.Path(temp);objects,request,_=self.fixture(root);objects[store.prefix(REPO,COMMIT,RUN,GROUP)+'/artifact.tar.gz']=b'tampered';target=root/'target';target.mkdir();(target/'bundle').write_text('keep')
             with patch.object(store,'request',request),self.assertRaisesRegex(AssertionError,'digest mismatch'):store.download(target,REPO,COMMIT,RUN,GROUP)
             self.assertEqual((target/'bundle').read_text(),'keep')
+    def test_incomplete_inventory_does_not_change_existing_reports(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            objects, request, manifest = self.fixture(root)
+            target = root / 'target'
+            target.mkdir()
+            existing = target / 'bundle'
+            existing.write_text('keep')
+            omitted_report = b'missing fixture report'
+            manifest['files'].append({
+                'path': 'omitted-report.txt',
+                'sha256': store.sha(omitted_report),
+                'bytes': len(omitted_report),
+            })
+            manifest_key = store.prefix(REPO, COMMIT, RUN, GROUP) + '/manifest.json'
+            objects[manifest_key] = json.dumps(manifest).encode()
+            with patch.object(store, 'request', request), self.assertRaisesRegex(
+                AssertionError, 'Artifact file set mismatch'
+            ):
+                store.download(target, REPO, COMMIT, RUN, GROUP)
+            self.assertEqual(existing.read_text(), 'keep', 'Incomplete inventory replaced an existing report')
+            self.assertEqual(sorted(path.name for path in target.iterdir()), ['bundle'])
     def test_unsafe_archive_paths_are_rejected_even_when_digests_match(self):
         with tempfile.TemporaryDirectory() as temp:
             root=pathlib.Path(temp);objects,request,manifest=self.fixture(root);data=b'unsafe';buffer=io.BytesIO()
