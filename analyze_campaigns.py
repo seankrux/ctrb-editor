@@ -1,13 +1,22 @@
 #!/usr/bin/env python3
 """Analyze CTRBooster campaign backup files."""
 
+import argparse
 import json
-import os
 from pathlib import Path
 from collections import Counter
 
-# File paths
-base_dir = Path("/Users/sean/Documents/Git/CTR - Architect Bank/CTRB Json backup files/campaign backups/CTR BOOSTER BACKUP - Febuary 17, 2025")
+# Keep the existing default for calls without an explicit input directory.
+DEFAULT_DIRECTORY = Path("/Users/sean/Documents/Git/CTR - Architect Bank/CTRB Json backup files/campaign backups/CTR BOOSTER BACKUP - Febuary 17, 2025")
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--directory",
+    type=Path,
+    default=DEFAULT_DIRECTORY,
+    help="Directory containing the CTRBooster campaign backup JSON files",
+)
+base_dir = parser.parse_args().directory
 
 files = [
     "CTR campaigns(1725).json",
