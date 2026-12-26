@@ -18,6 +18,17 @@ class ArtifactStoreTests(unittest.TestCase):
             root=pathlib.Path(temp);objects,request,expected=self.fixture(root)
             with patch.object(store,'request',request):actual=store.download(root/'target',REPO,COMMIT,RUN,GROUP)
             self.assertEqual(actual,expected);self.assertEqual((root/'target/bundle').read_bytes(),b'original binary\x00');self.assertTrue((root/'target/.well-known/deployment.json').exists())
+
+    def test_publish_stops_before_upload_when_file_count_exceeds_limit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            (root / 'first.txt').write_text('first')
+            (root / 'second.txt').write_text('second')
+            with patch.object(store, 'MAX_FILES', 1, create=True), patch.object(store, 'request') as request:
+                with self.assertRaisesRegex(ValueError, 'file-count boundary'):
+                    store.publish(root, REPO, COMMIT, RUN, GROUP)
+                request.assert_not_called()
+
     def test_wrong_run_or_sha_never_extracts(self):
         with tempfile.TemporaryDirectory() as temp:
             root=pathlib.Path(temp);objects,request,_=self.fixture(root);key=store.prefix(REPO,COMMIT,RUN,GROUP)+'/manifest.json';manifest=json.loads(objects[key]);manifest['run_id']='456';objects[key]=json.dumps(manifest).encode()
