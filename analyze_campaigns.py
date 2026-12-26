@@ -45,8 +45,11 @@ for filename in files:
         with open(filepath, 'r', encoding='utf-8') as f:
             data = json.load(f)
 
+        if not isinstance(data, list) or any(not isinstance(row, dict) for row in data):
+            print("   ❌ Expected a JSON list of campaign objects")
+            continue
+
         campaign_count = len(data)
-        total_campaigns += campaign_count
         print(f"   Campaigns: {campaign_count:,}")
 
         # Extract Type values
@@ -54,7 +57,6 @@ for filename in files:
         for campaign in data:
             campaign_type = campaign.get('Type', 'UNKNOWN')
             types[campaign_type] += 1
-            all_types[campaign_type] += 1
 
         print(f"   Campaign Types:")
         for campaign_type, count in types.most_common():
@@ -68,6 +70,9 @@ for filename in files:
             camp_id = campaign.get('id', 'N/A')
             camp_type = campaign.get('Type', 'N/A')
             print(f"      {i}. [{camp_type}] ID:{camp_id} - {proj_name[:50]}")
+
+        total_campaigns += campaign_count
+        all_types.update(types)
 
     except json.JSONDecodeError as e:
         print(f"   ❌ JSON parse error: {e}")
