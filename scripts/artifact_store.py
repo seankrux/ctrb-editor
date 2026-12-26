@@ -63,7 +63,10 @@ def download(root,repo,commit,run_id,group):
     key=prefix(repo,commit,run_id,group);manifest=json.loads(request(key+'/manifest.json'))
     assert (manifest.get('repo'),manifest.get('commit'),manifest.get('run_id'),manifest.get('group'))==(repo,commit,str(run_id),group),'Artifact source/run identity mismatch'
     raw=request(key+'/artifact.tar.gz');assert len(raw)==manifest['bytes'] and sha(raw)==manifest['sha256'],'Artifact archive digest mismatch'
-    root=pathlib.Path(root).resolve();root.mkdir(parents=True,exist_ok=True);expected={f['path']:f for f in manifest['files']};seen=set()
+    root = pathlib.Path(root).resolve()
+    expected = {f['path']: f for f in manifest['files']}
+    seen = set()
+    pending = []
     assert len(expected)==len(manifest['files']) and len(expected)<=10000,'Invalid artifact file inventory'
     assert all(0<=f['bytes']<=128*1024*1024 for f in expected.values()) and sum(f['bytes'] for f in expected.values())<=128*1024*1024,'Expanded artifact exceeds its size boundary'
     with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as archive:
@@ -71,8 +74,15 @@ def download(root,repo,commit,run_id,group):
             name=member.name;relative=pathlib.PurePosixPath(name)
             assert member.isfile() and not relative.is_absolute() and '..' not in relative.parts and name not in seen and name in expected,'Unsafe artifact archive entry'
             record=expected[name];assert member.size==record['bytes'],'Artifact file size mismatch';data=archive.extractfile(member).read(record['bytes']+1);assert len(data)==record['bytes'] and sha(data)==record['sha256'],'Artifact file digest mismatch'
-            path=root/relative;assert root in path.resolve().parents,'Artifact escaped its destination';path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data);seen.add(name)
-    assert seen==set(expected),'Artifact file set mismatch'
+            path = root / relative
+            assert root in path.resolve().parents, 'Artifact escaped its destination'
+            pending.append((path, data))
+            seen.add(name)
+    assert seen == set(expected), 'Artifact file set mismatch'
+    for path, data in pending:
+        assert root in path.resolve().parents, 'Artifact escaped its destination'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
     return manifest
 
 def main():
