@@ -4,7 +4,7 @@
   "description": "A complete toolkit for creating, editing, and managing CTRBooster backup files with support for all 5 campaign types.",
   "main": "ctrb_v4_tests.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "python3 -m unittest scripts/test_artifact_store.py"
   },
   "keywords": [],
   "author": "",
