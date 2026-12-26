@@ -876,7 +876,7 @@ const app = {
         this.filteredCampaigns = this.campaigns.filter(c => {
             const matchesSearch = !search || 
                 c.ProjectName?.toLowerCase().includes(search) || 
-                c.id?.includes(search);
+                String(c.id ?? '').toLowerCase().includes(search);
             const matchesType = !typeFilter || c.Type === typeFilter;
             return matchesSearch && matchesType;
         });
