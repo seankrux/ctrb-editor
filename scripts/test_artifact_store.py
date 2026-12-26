@@ -36,4 +36,27 @@ class ArtifactStoreTests(unittest.TestCase):
             raw=gzip.compress(buffer.getvalue());manifest.update({'sha256':store.sha(raw),'bytes':len(raw),'files':[{'path':'../escaped','sha256':store.sha(data),'bytes':len(data)}]});key=store.prefix(REPO,COMMIT,RUN,GROUP);objects[key+'/artifact.tar.gz']=raw;objects[key+'/manifest.json']=json.dumps(manifest).encode()
             with patch.object(store,'request',request),self.assertRaisesRegex(AssertionError,'Unsafe artifact'):store.download(root/'target',REPO,COMMIT,RUN,GROUP)
             self.assertFalse((root/'escaped').exists())
+    def test_transient_artifact_read_uses_the_existing_retry_budget(self):
+        error = store.urllib.error.HTTPError('https://fixture.invalid', 503, 'busy', {}, None)
+        response = io.BytesIO(b'fixture bytes')
+        with (
+            patch.object(store, 'token', return_value='test-value'),
+            patch.object(store.urllib.request, 'urlopen', side_effect=[error, response]) as get,
+            patch.object(store.time, 'sleep') as delay,
+        ):
+            self.assertEqual(store.request('fixture'), b'fixture bytes')
+        self.assertEqual(get.call_count, 2)
+        delay.assert_called_once_with(5)
+
+    def test_transient_upload_error_is_returned_to_the_caller(self):
+        error = store.urllib.error.HTTPError('https://fixture.invalid', 503, 'busy', {}, None)
+        with (
+            patch.object(store, 'token', return_value='test-value'),
+            patch.object(store.urllib.request, 'urlopen', side_effect=error) as put,
+            patch.object(store.time, 'sleep') as delay,
+        ):
+            with self.assertRaises(store.urllib.error.HTTPError):
+                store.request('fixture', 'PUT', b'example')
+        put.assert_called_once()
+        delay.assert_not_called()
 if __name__=='__main__':unittest.main()
